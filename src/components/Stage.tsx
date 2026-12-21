@@ -12,6 +12,8 @@ interface Props {
   sampleVideo?: { url: string; label: string };
   /** stat: short text such as "24 fps · 18 ms", or null */
   onResult: (summary: Summary, stat: string | null) => void;
+  /** called with the loaded video's file name, or "" when it is removed */
+  onVideoName?: (name: string) => void;
 }
 
 function FileButton({ label, accept, onFile, glass }: { label: string; accept: string; onFile: (f?: File | null) => void; glass?: boolean }) {
@@ -25,7 +27,7 @@ function FileButton({ label, accept, onFile, glass }: { label: string; accept: s
 
 type CamState = "idle" | "starting" | "on" | "error";
 
-export default function Stage({ engine, source, settings, ready, sampleVideo, onResult }: Props) {
+export default function Stage({ engine, source, settings, ready, sampleVideo, onResult, onVideoName }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,6 +35,10 @@ export default function Stage({ engine, source, settings, ready, sampleVideo, on
   settingsRef.current = settings;
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
+  const onVideoNameRef = useRef(onVideoName);
+  onVideoNameRef.current = onVideoName;
+  // The video is released when this stage unmounts, so forget its name too.
+  useEffect(() => () => onVideoNameRef.current?.(""), []);
 
   const [cam, setCam] = useState<CamState>("idle");
   const [camError, setCamError] = useState("");
@@ -182,8 +188,9 @@ export default function Stage({ engine, source, settings, ready, sampleVideo, on
     clearCanvas(canvasRef.current);
   };
 
-  const setVideo = (url: string) => {
+  const setVideo = (url: string, name: string) => {
     engine.reset?.();
+    onVideoName?.(name);
     setVideoUrl((old) => {
       if (old?.startsWith("blob:")) URL.revokeObjectURL(old);
       return url;
@@ -192,12 +199,13 @@ export default function Stage({ engine, source, settings, ready, sampleVideo, on
 
   const loadVideo = (file?: File | null) => {
     if (!file || !file.type.startsWith("video/")) return;
-    setVideo(URL.createObjectURL(file));
+    setVideo(URL.createObjectURL(file), file.name);
   };
 
   const clearVideo = () => {
     if (videoUrl?.startsWith("blob:")) URL.revokeObjectURL(videoUrl);
     setVideoUrl(null);
+    onVideoName?.("");
     const v = videoRef.current;
     if (v) {
       v.pause();
@@ -350,7 +358,7 @@ export default function Stage({ engine, source, settings, ready, sampleVideo, on
               <div className="empty-actions">
                 <FileButton label="Choose a video" accept="video/*" onFile={loadVideo} />
                 {sampleVideo && (
-                  <button className="btn ghost" onClick={() => setVideo(sampleVideo.url)}>
+                  <button className="btn ghost" onClick={() => setVideo(sampleVideo.url, sampleVideo.url.split("/").pop() ?? "sample.mp4")}>
                     {sampleVideo.label}
                   </button>
                 )}
@@ -380,7 +388,7 @@ export default function Stage({ engine, source, settings, ready, sampleVideo, on
         </div>
       )}
 
-      {hasMedia && (
+      {hasMedia && analysis === null && (
         <div className={`stage-actions ${isVideo ? "top" : ""}`}>
           {isCam ? (
             <button className="btn glass" onClick={stopCamera}>Turn off camera</button>

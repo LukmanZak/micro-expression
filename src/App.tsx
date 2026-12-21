@@ -14,6 +14,7 @@ export default function App() {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [summary, setSummary] = useState<Summary>(emptySummary("face"));
   const [fps, setFps] = useState<string | null>(null);
+  const [videoName, setVideoName] = useState("");
   const [settings, setSettings] = useState<Settings>({
     threshold: 0.5,
     mirror: true,
@@ -24,6 +25,7 @@ export default function App() {
     hands: true,
     onset: 0.08,
     blink: false,
+    ignoreSpeech: true,
   });
 
   const engine = engines[kind];
@@ -103,6 +105,7 @@ export default function App() {
             settings={settings}
             ready={status === "ready"}
             sampleVideo={SAMPLE_VIDEO}
+            onVideoName={setVideoName}
             onResult={(sum, r) => {
               setSummary(sum);
               setFps(r);
@@ -119,7 +122,7 @@ export default function App() {
           ) : summary.kind === "holistic" ? (
             <HolisticResult summary={summary} fps={fps} />
           ) : (
-            <ExpressionPanel summary={summary} fps={fps} source={source} />
+            <ExpressionPanel summary={summary} fps={fps} source={source} sourceName={videoName} config={{ onset: settings.onset, ignoreSpeech: settings.ignoreSpeech, blink: settings.blink }} />
           )}
 
           <div className="controls">
@@ -162,6 +165,7 @@ export default function App() {
                   <p className="hint">A movement is logged only when it rises at least this far above its resting position. Lower is more sensitive, but it also logs more noise.</p>
                 </div>
                 <Switch label="Face outline" checked={settings.face} onChange={(v) => set("face", v)} />
+                <Switch label="Ignore mouth movements while talking" checked={settings.ignoreSpeech} onChange={(v) => set("ignoreSpeech", v)} />
                 <Switch label="Count blinks and gaze shifts" checked={settings.blink} onChange={(v) => set("blink", v)} />
               </>
             ) : (

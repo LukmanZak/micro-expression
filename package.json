@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "gifs": "node scripts/record-gifs.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

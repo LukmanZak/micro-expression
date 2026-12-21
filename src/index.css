@@ -160,6 +160,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .event-what { display: flex; flex-direction: column; }
 .event-what em { font-style: normal; color: var(--muted); }
 .event small, .event-stat small { color: var(--muted); font-size: 11.5px; }
+.timeline { margin: 0 0 10px; }
+.tl-row, .tl-axis { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }
+.tl-name { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-track { position: relative; height: 14px; border-radius: 4px; background: var(--bg); margin: 2px 0; }
+.tl-mark { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+.tl-axis > div { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.export { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.event-with { color: var(--muted); }
+.talking { font-size: 12px; font-weight: 600; color: #8a5a00; background: #fff4dd; padding: 2px 8px; border-radius: 99px; }
 .event-stat { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .event-stat b { font-weight: 650; }
 .analysis { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(20,26,36,.88); color: #fff; padding: 10px 14px; border-radius: 14px; display: flex; align-items: center; gap: 12px; font-size: 13.5px; min-width: 280px; backdrop-filter: blur(8px); }

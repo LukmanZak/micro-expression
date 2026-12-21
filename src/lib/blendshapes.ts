@@ -7,6 +7,8 @@ export interface Row {
 
 export interface Group {
   name: string;
+  /** driven by speech, so it can be filtered while the person is talking */
+  speech?: boolean;
   rows: Row[];
 }
 
@@ -42,6 +44,7 @@ export const GROUPS: Group[] = [
   },
   {
     name: "Mouth",
+    speech: true,
     rows: [
       { id: "mouthSmile", label: "Smile", pair: true },
       { id: "mouthFrown", label: "Mouth corner down", pair: true },
@@ -63,6 +66,7 @@ export const GROUPS: Group[] = [
   },
   {
     name: "Jaw",
+    speech: true,
     rows: [
       { id: "jawOpen", label: "Jaw open" },
       { id: "jawForward", label: "Jaw forward" },

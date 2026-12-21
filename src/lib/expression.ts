@@ -36,11 +36,12 @@ let lm: FaceLandmarker;
 let lastT = -1;
 const peakState: Record<string, { v: number; t: number }> = {};
 
-const CHANNELS: Channel[] = GROUPS.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: r.label, group: g.name, pair: !!r.pair })));
+const CHANNELS: Channel[] = GROUPS.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: r.label, group: g.name, pair: !!r.pair, speech: !!g.speech })));
 const detector = new MicroDetector(CHANNELS);
 let locked = false;
 let lastProcT: number | null = null;
 let frameMs: number | null = null;
+let spanMs = 0;
 let prevNose: { x: number; y: number; t: number } | null = null;
 
 function resetTracking() {
@@ -49,6 +50,7 @@ function resetTracking() {
   frameMs = null;
   prevNose = null;
 }
+
 
 /** Head speed in face-widths per second (a large value means the head is moving). */
 function headSpeed(face: { x: number; y: number }[], t: number): number {
@@ -84,13 +86,15 @@ function track(face: unknown, shapes: Record<string, number>, t: number, s: Sett
   if (lastProcT !== null && t < lastProcT - 300) {
     detector.clear(); // video looped back to the start: new pass
     resetTracking();
+    spanMs = 0;
   }
   if (lastProcT !== null && t > lastProcT) {
     const d = t - lastProcT;
     if (d < 2000) frameMs = frameMs === null ? d : frameMs * 0.8 + d * 0.2;
   }
   lastProcT = t;
-  const cfg: Config = { ...DEFAULT_CONFIG, onset: s.onset, blink: s.blink };
+  spanMs = Math.max(spanMs, t);
+  const cfg: Config = { ...DEFAULT_CONFIG, onset: s.onset, blink: s.blink, ignoreSpeech: s.ignoreSpeech };
   detector.update(t, toSamples(shapes), headSpeed(face as { x: number; y: number }[], t), cfg);
 }
 
@@ -112,7 +116,7 @@ function render(r: FaceLandmarkerResult, s: Settings, now: number | null, mediaM
   }
   if (mediaMs !== null) track(face, shapes, mediaMs, s);
   return {
-    summary: { kind: "expression", present: !!face, shapes, peaks, events: detector.events, frameMs, locked },
+    summary: { kind: "expression", present: !!face, shapes, peaks, movements: detector.movements, speaking: detector.speaking, spanMs, frameMs, locked },
     draw(canvas, w, h, mirror) {
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
@@ -164,6 +168,7 @@ export const expressionEngine: Engine = {
   reset() {
     detector.clear();
     resetTracking();
+    spanMs = 0;
     locked = false;
   },
   lock() {

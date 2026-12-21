@@ -1,7 +1,7 @@
 import type { Detection } from "@mediapipe/tasks-vision";
-import type { MicroEvent } from "./microMovement";
+import type { MicroEvent, Movement } from "./microMovement";
 
-export type { MicroEvent };
+export type { MicroEvent, Movement };
 
 export type Kind = "face" | "holistic" | "expression";
 export type Mode = "IMAGE" | "VIDEO";
@@ -20,6 +20,8 @@ export interface Settings {
   onset: number;
   /** Expression menu: include blinks and gaze shifts */
   blink: boolean;
+  /** Expression menu: drop mouth and jaw movements while the person is talking */
+  ignoreSpeech: boolean;
 }
 
 export type Summary =
@@ -30,7 +32,12 @@ export type Summary =
       present: boolean;
       shapes: Record<string, number>;
       peaks: Record<string, number>;
-      events: MicroEvent[];
+      /** brief movements, with overlapping muscles merged */
+      movements: Movement[];
+      /** the person is talking (jaw opening and closing in a rhythm) */
+      speaking: boolean;
+      /** furthest point reached on the timeline (ms) */
+      spanMs: number;
       /** average gap between processed frames (ms) */
       frameMs: number | null;
       /** log is locked by the every-frame analysis */
@@ -60,4 +67,4 @@ export const emptySummary = (kind: Kind): Summary =>
     ? { kind, faces: [] }
     : kind === "holistic"
       ? { kind, face: 0, pose: 0, left: 0, right: 0 }
-      : { kind, present: false, shapes: {}, peaks: {}, events: [], frameMs: null, locked: false };
+      : { kind, present: false, shapes: {}, peaks: {}, movements: [], speaking: false, spanMs: 0, frameMs: null, locked: false };
